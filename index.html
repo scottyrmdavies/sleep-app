@@ -1,0 +1,726 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <meta name="theme-color" content="#7c3aed">
+    <meta name="description" content="A simple app to help you relax, log sleep, and reflect on your rest">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="Sleep Companion">
+    <link rel="manifest" href="manifest.json">
+    <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 192 192'><rect fill='%237c3aed' width='192' height='192'/><text x='50%' y='50%' font-size='120' fill='white' text-anchor='middle' dominant-baseline='central' font-family='system-ui'>💤</text></svg>">
+    <title>Sleep Companion Lite</title>
+    <style>
+        :root {
+            --bg1: #0f172a;
+            --bg2: #111827;
+            --card: rgba(255, 255, 255, 0.09);
+            --text: #e5e7eb;
+            --muted: #9ca3af;
+            --accent: #7c3aed;
+            --accent2: #22d3ee;
+            --good: #34d399;
+            --warn: #f59e0b;
+        }
+
+        * { box-sizing: border-box; margin: 0; }
+
+        body {
+            min-height: 100dvh;
+            font-family: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif;
+            color: var(--text);
+            background: radial-gradient(circle at top, #1f2937 0%, var(--bg2) 35%, var(--bg1) 100%);
+            padding: 14px 12px 22px;
+        }
+
+        .app {
+            width: min(720px, 100%);
+            margin: 0 auto;
+        }
+
+        .hero {
+            text-align: center;
+            margin-bottom: 10px;
+        }
+
+        .hero h1 {
+            font-size: clamp(1.45rem, 4vw, 1.95rem);
+            margin-bottom: 6px;
+        }
+
+        .hero p {
+            color: var(--muted);
+            font-size: .95rem;
+        }
+
+        .card {
+            margin-top: 10px;
+            background: var(--card);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.15);
+            border-radius: 16px;
+            padding: 14px;
+            box-shadow: 0 10px 24px rgba(0, 0, 0, 0.24);
+        }
+
+        .card h2 {
+            font-size: 1.05rem;
+            margin-bottom: 8px;
+        }
+
+        .muted {
+            color: var(--muted);
+            font-size: .9rem;
+            margin-bottom: 8px;
+        }
+
+        .row {
+            display: grid;
+            grid-template-columns: 1fr;
+            gap: 8px;
+            margin-top: 8px;
+        }
+
+        label {
+            font-size: .86rem;
+            color: var(--muted);
+            margin-bottom: 4px;
+            display: block;
+        }
+
+        input, select, textarea, button {
+            font: inherit;
+            font-size: 16px;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        input[type="time"],
+        input[type="date"],
+        input[type="text"],
+        select,
+        textarea {
+            width: 100%;
+            border: 1px solid rgba(148, 163, 184, 0.35);
+            background: rgba(15, 23, 42, 0.55);
+            color: var(--text);
+            border-radius: 10px;
+            padding: 10px;
+        }
+
+        textarea { min-height: 84px; resize: vertical; }
+
+        .btn {
+            border: 0;
+            border-radius: 10px;
+            min-height: 48px;
+            padding: 11px 14px;
+            font-weight: 600;
+            cursor: pointer;
+            color: #fff;
+            background: linear-gradient(135deg, var(--accent), var(--accent2));
+            touch-action: manipulation;
+        }
+
+        .btn.secondary {
+            background: rgba(148, 163, 184, 0.2);
+            border: 1px solid rgba(148, 163, 184, 0.35);
+        }
+
+        .btn.ghost {
+            background: transparent;
+            border: 1px solid rgba(148, 163, 184, 0.35);
+        }
+
+        .actions {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 8px;
+            margin-top: 10px;
+        }
+
+        @media (max-width: 420px) {
+            .actions { grid-template-columns: 1fr; }
+        }
+
+        .mood-grid {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 8px;
+            margin-top: 8px;
+        }
+
+        .mood-btn {
+            min-height: 44px;
+            border-radius: 10px;
+            border: 1px solid rgba(148, 163, 184, 0.35);
+            background: rgba(15, 23, 42, 0.45);
+            color: var(--text);
+            cursor: pointer;
+            font-weight: 500;
+        }
+
+        .mood-btn.active {
+            border-color: transparent;
+            background: linear-gradient(135deg, var(--accent), var(--accent2));
+        }
+
+        .list {
+            margin-top: 10px;
+            max-height: 160px;
+            overflow: auto;
+            border: 1px solid rgba(148, 163, 184, 0.2);
+            border-radius: 10px;
+            padding: 8px;
+        }
+
+        .item {
+            border-bottom: 1px dashed rgba(148, 163, 184, 0.22);
+            padding: 8px 2px;
+            font-size: .92rem;
+        }
+
+        .item:last-child { border-bottom: 0; }
+
+        .status {
+            margin-top: 8px;
+            font-size: .9rem;
+            color: #cbd5e1;
+            min-height: 1.1rem;
+        }
+
+        .good { color: var(--good); }
+        .warn { color: var(--warn); }
+
+        .small {
+            font-size: .82rem;
+            color: var(--muted);
+            margin-top: 8px;
+        }
+
+        .big-time {
+            font-size: 1.05rem;
+            font-weight: 700;
+            margin: 8px 0 2px;
+        }
+    </style>
+</head>
+<body>
+    <main class="app" role="application" aria-label="Sleep companion app">
+        <section class="hero">
+            <h1>Sleep Companion Lite</h1>
+            <p>3 steps: Relax → Log → Reflect</p>
+        </section>
+
+        <article class="card" aria-labelledby="relax-title">
+            <h2 id="relax-title">1) Relax</h2>
+            <p class="muted">Pick a sound and press Play.</p>
+
+            <div class="row">
+                <div>
+                    <label for="track">Sound</label>
+                    <select id="track">
+                        <optgroup label="🎵 Classical Music">
+                            <option value="https://upload.wikimedia.org/wikipedia/commons/transcoded/b/be/Clair_de_lune_%28Claude_Debussy%29_Suite_bergamasque.ogg/Clair_de_lune_%28Claude_Debussy%29_Suite_bergamasque.ogg.mp3">Debussy - Clair de Lune</option>
+                            <option value="https://upload.wikimedia.org/wikipedia/commons/transcoded/b/b7/Gymnopedie_No._1..ogg/Gymnopedie_No._1..ogg.mp3">Satie - Gymnopédie No. 1</option>
+                            <option value="https://upload.wikimedia.org/wikipedia/commons/transcoded/0/04/Chopin_Nocturne_No._2_in_E_Flat_Major%2C_Op._9.ogg/Chopin_Nocturne_No._2_in_E_Flat_Major%2C_Op._9.ogg.mp3">Chopin - Nocturne Op.9 No.2</option>
+                        </optgroup>
+                        <optgroup label="🌿 Nature Sounds">
+                            <option value="https://assets.mixkit.co/active_storage/sfx/2396/2396-preview.mp3">🌊 Ocean Waves</option>
+                            <option value="https://assets.mixkit.co/active_storage/sfx/2393/2393-preview.mp3">🌧️ Gentle Rain</option>
+                            <option value="https://assets.mixkit.co/active_storage/sfx/2397/2397-preview.mp3">🌲 Forest Ambience</option>
+                        </optgroup>
+                    </select>
+                </div>
+                <div>
+                    <label for="volume">Volume (<span id="volumeValue">50%</span>)</label>
+                    <input id="volume" type="range" min="0" max="100" value="50">
+                </div>
+            </div>
+
+            <div class="actions">
+                <button id="playPauseBtn" class="btn">Play</button>
+                <button id="stopBtn" class="btn secondary">Stop</button>
+            </div>
+
+            <div class="row">
+                <div>
+                    <label for="reminderTime">Wind-down reminder time</label>
+                    <input id="reminderTime" type="time">
+                </div>
+                <div class="actions" style="margin-top: 22px;">
+                    <button id="saveReminderBtn" class="btn ghost">Save Reminder</button>
+                    <button id="testReminderBtn" class="btn ghost">Test</button>
+                </div>
+            </div>
+
+            <div id="audioStatus" class="status">Ready.</div>
+            <div id="reminderStatus" class="small"></div>
+            <audio id="sleepAudio" preload="auto" loop></audio>
+        </article>
+
+        <article class="card" aria-labelledby="log-title">
+            <h2 id="log-title">2) Log</h2>
+            <p class="muted">One tap at bedtime, one tap when you wake up.</p>
+
+            <div class="actions">
+                <button id="logBedNowBtn" class="btn">🌙 Log Bedtime Now</button>
+                <button id="logWakeNowBtn" class="btn">☀️ Log Wake Time Now</button>
+            </div>
+
+            <div id="pendingBed" class="big-time muted">No bedtime logged yet.</div>
+            <div id="insights" class="status"></div>
+            <div id="logList" class="list" aria-live="polite"></div>
+            <div class="actions">
+                <button id="clearLogBtn" class="btn ghost">Clear Logs</button>
+            </div>
+        </article>
+
+        <article class="card" aria-labelledby="reflect-title">
+            <h2 id="reflect-title">3) Reflect</h2>
+            <p class="muted">How do you feel this morning?</p>
+
+            <div class="mood-grid" id="moodGrid">
+                <button class="mood-btn active" data-mood="Refreshed">😊 Good</button>
+                <button class="mood-btn" data-mood="Neutral">😐 Okay</button>
+                <button class="mood-btn" data-mood="Tired">🥱 Tired</button>
+                <button class="mood-btn" data-mood="Stressed">😣 Stressed</button>
+            </div>
+
+            <div class="row">
+                <div>
+                    <label for="reflectionText">Quick note (optional)</label>
+                    <textarea id="reflectionText" placeholder="What helped or hurt your sleep?"></textarea>
+                </div>
+            </div>
+
+            <div class="actions">
+                <button id="saveReflectionBtn" class="btn">Save Reflection</button>
+                <button id="clearReflectionBtn" class="btn ghost">Clear Reflections</button>
+            </div>
+            <div id="reflectionList" class="list" aria-live="polite"></div>
+        </article>
+    </main>
+
+    <script>
+        const STORAGE_KEYS = {
+            logs: 'sleepCompanion.logs',
+            reflections: 'sleepCompanion.reflections',
+            reminder: 'sleepCompanion.reminder',
+            pendingBedtime: 'sleepCompanion.pendingBedtime'
+        };
+
+        // Audio
+        const audio = document.getElementById('sleepAudio');
+        const track = document.getElementById('track');
+        const playPauseBtn = document.getElementById('playPauseBtn');
+        const stopBtn = document.getElementById('stopBtn');
+        const volumeSlider = document.getElementById('volume');
+        const volumeValue = document.getElementById('volumeValue');
+        const audioStatus = document.getElementById('audioStatus');
+
+        // Reminder
+        const reminderTime = document.getElementById('reminderTime');
+        const saveReminderBtn = document.getElementById('saveReminderBtn');
+        const testReminderBtn = document.getElementById('testReminderBtn');
+        const reminderStatus = document.getElementById('reminderStatus');
+
+        // Logs
+        const logBedNowBtn = document.getElementById('logBedNowBtn');
+        const logWakeNowBtn = document.getElementById('logWakeNowBtn');
+        const pendingBed = document.getElementById('pendingBed');
+        const clearLogBtn = document.getElementById('clearLogBtn');
+        const logList = document.getElementById('logList');
+        const insights = document.getElementById('insights');
+
+        // Reflection
+        const moodGrid = document.getElementById('moodGrid');
+        const reflectionText = document.getElementById('reflectionText');
+        const saveReflectionBtn = document.getElementById('saveReflectionBtn');
+        const clearReflectionBtn = document.getElementById('clearReflectionBtn');
+        const reflectionList = document.getElementById('reflectionList');
+
+        // Initialize
+        audio.volume = 0.5;
+        audio.crossOrigin = 'anonymous';
+        audio.src = track.value;
+        let selectedMood = 'Refreshed';
+        let usingGeneratedAudio = false;
+        let noiseCtx = null;
+        let noiseSource = null;
+        let noiseGain = null;
+
+        function load(key, fallback) {
+            try {
+                const raw = localStorage.getItem(key);
+                return raw ? JSON.parse(raw) : fallback;
+            } catch {
+                return fallback;
+            }
+        }
+
+        function save(key, data) {
+            localStorage.setItem(key, JSON.stringify(data));
+        }
+
+        function nowIso() {
+            return new Date().toISOString();
+        }
+
+        function toTime(iso) {
+            return new Date(iso).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+        }
+
+        function toDate(iso) {
+            return new Date(iso).toLocaleDateString();
+        }
+
+        function formatMinutesToHoursMins(totalMinutes) {
+            const h = Math.floor(totalMinutes / 60);
+            const m = totalMinutes % 60;
+            return `${h}h ${m}m`;
+        }
+
+        function minutesBetween(startIso, endIso) {
+            return Math.max(1, Math.round((new Date(endIso) - new Date(startIso)) / 60000));
+        }
+
+        // Audio behavior
+        function setAudioStatus(text) {
+            audioStatus.textContent = text;
+        }
+
+        function selectedProfile() {
+            const label = (track.options[track.selectedIndex]?.text || '').toLowerCase();
+            if (label.includes('ocean')) return 'brown';
+            if (label.includes('rain')) return 'pink';
+            if (label.includes('forest')) return 'pink';
+            if (label.includes('fire')) return 'brown';
+            return 'white';
+        }
+
+        function stopGeneratedAudio() {
+            if (noiseSource) {
+                try { noiseSource.stop(); } catch {}
+                noiseSource.disconnect();
+                noiseSource = null;
+            }
+            if (noiseGain) {
+                noiseGain.disconnect();
+                noiseGain = null;
+            }
+            usingGeneratedAudio = false;
+        }
+
+        async function startGeneratedAudio() {
+            if (!noiseCtx) {
+                noiseCtx = new (window.AudioContext || window.webkitAudioContext)();
+            }
+            if (noiseCtx.state === 'suspended') {
+                await noiseCtx.resume();
+            }
+
+            stopGeneratedAudio();
+
+            const length = noiseCtx.sampleRate * 2;
+            const buffer = noiseCtx.createBuffer(1, length, noiseCtx.sampleRate);
+            const data = buffer.getChannelData(0);
+            const profile = selectedProfile();
+
+            if (profile === 'brown') {
+                let last = 0;
+                for (let i = 0; i < length; i++) {
+                    const white = Math.random() * 2 - 1;
+                    last = (last + 0.02 * white) / 1.02;
+                    data[i] = last * 2.3;
+                }
+            } else if (profile === 'pink') {
+                let b0 = 0, b1 = 0, b2 = 0;
+                for (let i = 0; i < length; i++) {
+                    const white = Math.random() * 2 - 1;
+                    b0 = 0.99765 * b0 + white * 0.0990460;
+                    b1 = 0.96300 * b1 + white * 0.2965164;
+                    b2 = 0.57000 * b2 + white * 1.0526913;
+                    data[i] = (b0 + b1 + b2 + white * 0.1848) * 0.12;
+                }
+            } else {
+                for (let i = 0; i < length; i++) {
+                    data[i] = (Math.random() * 2 - 1) * 0.18;
+                }
+            }
+
+            noiseSource = noiseCtx.createBufferSource();
+            noiseSource.buffer = buffer;
+            noiseSource.loop = true;
+
+            const filter = noiseCtx.createBiquadFilter();
+            filter.type = 'lowpass';
+            filter.frequency.value = 1600;
+            filter.Q.value = 0.4;
+
+            noiseGain = noiseCtx.createGain();
+            noiseGain.gain.value = Math.max(0.01, audio.volume * 0.8);
+
+            noiseSource.connect(filter);
+            filter.connect(noiseGain);
+            noiseGain.connect(noiseCtx.destination);
+            noiseSource.start();
+            usingGeneratedAudio = true;
+        }
+
+        async function playSelectedTrack() {
+            audio.src = track.value;
+            try {
+                await audio.play();
+                usingGeneratedAudio = false;
+                setAudioStatus('Playing relaxation audio...');
+                return true;
+            } catch {
+                await startGeneratedAudio();
+                setAudioStatus('Network audio unavailable. Playing built-in calming sound.');
+                return false;
+            }
+        }
+
+        track.addEventListener('change', async () => {
+            const wasPlaying = !audio.paused || usingGeneratedAudio;
+            audio.pause();
+            audio.currentTime = 0;
+            stopGeneratedAudio();
+            setAudioStatus('Loading...');
+
+            if (wasPlaying) {
+                await playSelectedTrack();
+                playPauseBtn.textContent = 'Pause';
+            } else {
+                audio.src = track.value;
+                setAudioStatus('Ready.');
+            }
+        });
+
+        playPauseBtn.addEventListener('click', async () => {
+            if (!audio.paused || usingGeneratedAudio) {
+                audio.pause();
+                stopGeneratedAudio();
+                playPauseBtn.textContent = 'Play';
+                setAudioStatus('Paused.');
+                return;
+            }
+
+            await playSelectedTrack();
+            playPauseBtn.textContent = 'Pause';
+        });
+
+        stopBtn.addEventListener('click', () => {
+            audio.pause();
+            audio.currentTime = 0;
+            stopGeneratedAudio();
+            playPauseBtn.textContent = 'Play';
+            setAudioStatus('Stopped.');
+        });
+
+        volumeSlider.addEventListener('input', (event) => {
+            const value = Number(event.target.value);
+            audio.volume = value / 100;
+            if (noiseGain) {
+                noiseGain.gain.value = Math.max(0.01, audio.volume * 0.8);
+            }
+            volumeValue.textContent = `${value}%`;
+        });
+
+        // Reminder behavior
+        let reminderTriggeredToday = false;
+        const reminderMessageText = 'Time to wind down for sleep 🌙';
+
+        function notifyReminder(message) {
+            if ('Notification' in window && Notification.permission === 'granted') {
+                new Notification('Sleep Companion', { body: message });
+            }
+            alert(message);
+        }
+
+        async function ensureNotificationPermission() {
+            if (!('Notification' in window)) return false;
+            if (Notification.permission === 'granted') return true;
+            if (Notification.permission === 'denied') return false;
+            const result = await Notification.requestPermission();
+            return result === 'granted';
+        }
+
+        function renderReminderStatus(reminder) {
+            if (!reminder?.time) {
+                reminderStatus.textContent = 'No reminder set.';
+                reminderStatus.className = 'small';
+                return;
+            }
+            reminderStatus.textContent = `Reminder set for ${reminder.time} daily.`;
+            reminderStatus.className = 'small good';
+        }
+
+        saveReminderBtn.addEventListener('click', async () => {
+            if (!reminderTime.value) {
+                reminderStatus.textContent = 'Pick a reminder time first.';
+                reminderStatus.className = 'small warn';
+                return;
+            }
+            await ensureNotificationPermission();
+            const reminder = {
+                time: reminderTime.value,
+                message: reminderMessageText
+            };
+            save(STORAGE_KEYS.reminder, reminder);
+            reminderTriggeredToday = false;
+            renderReminderStatus(reminder);
+        });
+
+        testReminderBtn.addEventListener('click', () => {
+            notifyReminder(reminderMessageText);
+        });
+
+        function checkReminderTick() {
+            const reminder = load(STORAGE_KEYS.reminder, null);
+            if (!reminder?.time) return;
+
+            const now = new Date();
+            const hh = String(now.getHours()).padStart(2, '0');
+            const mm = String(now.getMinutes()).padStart(2, '0');
+            const current = `${hh}:${mm}`;
+
+            if (current === reminder.time && !reminderTriggeredToday) {
+                notifyReminder(reminder.message);
+                reminderTriggeredToday = true;
+            }
+
+            if (current === '00:00') reminderTriggeredToday = false;
+        }
+
+        // Sleep logs one-tap behavior
+        function renderPendingBedtime() {
+            const pending = load(STORAGE_KEYS.pendingBedtime, null);
+            if (!pending) {
+                pendingBed.textContent = 'No bedtime logged yet.';
+                return;
+            }
+            pendingBed.textContent = `Bedtime logged: ${toDate(pending)} at ${toTime(pending)}`;
+        }
+
+        function renderLogs() {
+            const logs = load(STORAGE_KEYS.logs, []);
+            if (!logs.length) {
+                logList.innerHTML = '<div class="item muted">No sleep sessions yet.</div>';
+                insights.textContent = '';
+                return;
+            }
+
+            const sorted = [...logs].sort((a, b) => b.wakeIso.localeCompare(a.wakeIso));
+            logList.innerHTML = sorted.map((entry, idx) => (
+                `<div class="item"><strong>${idx + 1}. ${toDate(entry.wakeIso)}</strong> · ${toTime(entry.bedIso)} → ${toTime(entry.wakeIso)} · ${formatMinutesToHoursMins(entry.duration)}</div>`
+            )).join('');
+
+            const avg = Math.round(logs.reduce((sum, l) => sum + l.duration, 0) / logs.length);
+            insights.textContent = `Average sleep: ${formatMinutesToHoursMins(avg)}.`;
+        }
+
+        logBedNowBtn.addEventListener('click', () => {
+            const iso = nowIso();
+            save(STORAGE_KEYS.pendingBedtime, iso);
+            insights.className = 'status good';
+            insights.textContent = `Bedtime saved at ${toTime(iso)}.`;
+            renderPendingBedtime();
+        });
+
+        logWakeNowBtn.addEventListener('click', () => {
+            const bedIso = load(STORAGE_KEYS.pendingBedtime, null);
+            if (!bedIso) {
+                insights.className = 'status warn';
+                insights.textContent = 'Tap "Log Bedtime Now" first.';
+                return;
+            }
+
+            const wakeIso = nowIso();
+            const duration = minutesBetween(bedIso, wakeIso);
+            const logs = load(STORAGE_KEYS.logs, []);
+            logs.push({
+                bedIso,
+                wakeIso,
+                duration
+            });
+            save(STORAGE_KEYS.logs, logs);
+            save(STORAGE_KEYS.pendingBedtime, null);
+            insights.className = 'status';
+            insights.textContent = `Sleep logged: ${formatMinutesToHoursMins(duration)}.`;
+            renderPendingBedtime();
+            renderLogs();
+        });
+
+        clearLogBtn.addEventListener('click', () => {
+            if (!confirm('Clear all sleep logs?')) return;
+            save(STORAGE_KEYS.logs, []);
+            save(STORAGE_KEYS.pendingBedtime, null);
+            renderPendingBedtime();
+            renderLogs();
+        });
+
+        // Reflection behavior
+        moodGrid.addEventListener('click', (event) => {
+            const btn = event.target.closest('button[data-mood]');
+            if (!btn) return;
+            selectedMood = btn.dataset.mood;
+            moodGrid.querySelectorAll('.mood-btn').forEach((b) => b.classList.remove('active'));
+            btn.classList.add('active');
+        });
+
+        function renderReflections() {
+            const reflections = load(STORAGE_KEYS.reflections, []);
+            if (!reflections.length) {
+                reflectionList.innerHTML = '<div class="item muted">No reflections yet.</div>';
+                return;
+            }
+
+            const sorted = [...reflections].sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+            reflectionList.innerHTML = sorted.map((r, i) => (`
+                <div class="item">
+                    <strong>${i + 1}. ${toDate(r.createdAt)}</strong> · ${r.mood}<br>
+                    ${r.note || '—'}
+                </div>
+            `)).join('');
+        }
+
+        saveReflectionBtn.addEventListener('click', () => {
+            const reflections = load(STORAGE_KEYS.reflections, []);
+            reflections.push({
+                createdAt: nowIso(),
+                mood: selectedMood,
+                note: reflectionText.value.trim()
+            });
+            save(STORAGE_KEYS.reflections, reflections);
+            reflectionText.value = '';
+            renderReflections();
+        });
+
+        clearReflectionBtn.addEventListener('click', () => {
+            if (!confirm('Clear all reflections?')) return;
+            save(STORAGE_KEYS.reflections, []);
+            renderReflections();
+        });
+
+        // Initialize on load
+        const savedReminder = load(STORAGE_KEYS.reminder, null);
+        if (savedReminder?.time) {
+            reminderTime.value = savedReminder.time;
+        }
+        renderReminderStatus(savedReminder);
+        renderPendingBedtime();
+        renderLogs();
+        renderReflections();
+        setInterval(checkReminderTick, 15000);
+
+        // Register Service Worker for PWA
+        if ('serviceWorker' in navigator) {
+            navigator.serviceWorker.register('service-worker.js').catch(() => {
+                console.log('Service Worker registration failed, but app works offline too');
+            });
+        }
+    </script>
+</body>
+</html>
